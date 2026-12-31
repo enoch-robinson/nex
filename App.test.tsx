@@ -52,6 +52,22 @@ test("the toolbar's + opens a tab; its × asks before closing when set to, keepi
   await app.waitUntil(() => !app.shows("id:tab-1"), { timeout: 10000 });
 });
 
+test("the toolbar shell menu shares its default with the + context menu", async () => {
+  const app = await start({
+    customShells: [
+      { id: "custom:first", name: "First shell", command: "sh" },
+      { id: "custom:second", name: "Second shell", command: "sh" },
+    ],
+  });
+  await app.press("id:toolbar-new-tab-shell");
+  await app.press("Default Shell");
+  await app.press("text:Second shell >> nth=1");
+  await app.rightClick("id:toolbar-new-tab");
+  await app.waitFor("Second shell (Default)");
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("Default Shell"));
+});
+
 test("the command palette finds commands by abbreviation and runs them", async () => {
   const app = await start();
   await app.press("id:toolbar-palette");
