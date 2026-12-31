@@ -20,13 +20,13 @@ const desktop = {
   storage: { "nex.settings.v1": JSON.stringify(saved) },
 };
 
-async function start(settings: object = {}) {
+async function start(settings: object = {}, firstTab = "id:tab-0") {
   const app = await open("./App.tsx", {
     ...desktop,
     storage: { "nex.settings.v1": JSON.stringify({ ...saved, ...settings }) },
   });
   // Connected, with a session and its first tab.
-  await app.waitFor("id:tab-0", { timeout: 20000 });
+  await app.waitFor(firstTab, { timeout: 20000 });
   return app;
 }
 
@@ -53,15 +53,18 @@ test("the toolbar's + opens a tab; its × asks before closing when set to, keepi
   await app.waitUntil(() => !app.shows("id:tab-1"), { timeout: 10000 });
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the toolbar shell menu uses the ${colorScheme} theme for both buttons`, async () => {
+for (const [toolbarLayout, colorScheme] of [["above", "dark"], ["left", "light"]] as const) {
+  test(`the shell menu uses the ${colorScheme} theme for both buttons (${toolbarLayout} layout)`, async () => {
     const app = await start({
+      revision: 7,
+      toolbarLayout,
+      sidebarVisible: true,
       colorScheme,
       customShells: [
         { id: "custom:first", name: "First shell", command: "sh" },
         { id: "custom:second", name: "Second shell", command: "sh" },
       ],
-    });
+    }, toolbarLayout === "left" ? "id:sidebar-tab-0" : "id:tab-0");
     const background = `${theme.cssVars[colorScheme].menu}ff`;
     await app.press("id:toolbar-new-tab-shell");
     expect(app.viewStyle("role:menu")?.backgroundColor).toBe(background);
