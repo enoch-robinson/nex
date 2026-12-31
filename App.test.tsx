@@ -7,6 +7,7 @@
 // keeps them from attaching to a running one.)
 
 import { expect, open, test } from "nsh/test";
+import theme from "./theme.json";
 
 // Rex's own keys, which the labels below name; the toolbar layout (the
 // tab strip above the panes), which most tests drive.
@@ -52,21 +53,27 @@ test("the toolbar's + opens a tab; its × asks before closing when set to, keepi
   await app.waitUntil(() => !app.shows("id:tab-1"), { timeout: 10000 });
 });
 
-test("the toolbar shell menu shares its default with the + context menu", async () => {
-  const app = await start({
-    customShells: [
-      { id: "custom:first", name: "First shell", command: "sh" },
-      { id: "custom:second", name: "Second shell", command: "sh" },
-    ],
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the toolbar shell menu uses the ${colorScheme} theme for both buttons`, async () => {
+    const app = await start({
+      colorScheme,
+      customShells: [
+        { id: "custom:first", name: "First shell", command: "sh" },
+        { id: "custom:second", name: "Second shell", command: "sh" },
+      ],
+    });
+    const background = `${theme.cssVars[colorScheme].menu}ff`;
+    await app.press("id:toolbar-new-tab-shell");
+    expect(app.viewStyle("role:menu")?.backgroundColor).toBe(background);
+    await app.press("Default Shell");
+    await app.press("role:menuitemradio[Second shell]");
+    await app.rightClick("id:toolbar-new-tab");
+    await app.waitFor("Second shell (Default)");
+    expect(app.viewStyle("role:menu")?.backgroundColor).toBe(background);
+    await app.keyboard.press("escape");
+    await app.waitUntil(() => !app.shows("Default Shell"));
   });
-  await app.press("id:toolbar-new-tab-shell");
-  await app.press("Default Shell");
-  await app.press("text:Second shell >> nth=1");
-  await app.rightClick("id:toolbar-new-tab");
-  await app.waitFor("Second shell (Default)");
-  await app.keyboard.press("escape");
-  await app.waitUntil(() => !app.shows("Default Shell"));
-});
+}
 
 test("the command palette finds commands by abbreviation and runs them", async () => {
   const app = await start();
